@@ -3,7 +3,11 @@ import { createApp } from "./app.js";
 import { env } from "./config/env.js";
 import { prisma } from "./lib/prisma.js";
 import { createSocketServer } from "./socket.js";
-import { ensureDemoMatch, startSimulator } from "./services/simulator.js";
+import {
+  ensureDemoMatch,
+  startSimulator,
+  stopSimulator,
+} from "./services/simulator.js";
 import { ensureDemoBots, startBotService, stopBotService } from "./services/bots.js";
 
 async function main(): Promise<void> {
@@ -14,15 +18,20 @@ async function main(): Promise<void> {
   createSocketServer(httpServer);
   await startSimulator();
   startBotService();
-  httpServer.listen(env.PORT, () => {
+  httpServer.listen(env.PORT, "0.0.0.0", () => {
     console.log(`Krikbuzz server listening on port ${env.PORT}`);
   });
   const shutdown = async () => {
+    if (shutdownRequested) return;
+    shutdownRequested = true;
     stopBotService();
-    httpServer.close();
+    stopSimulator();
+    await new Promise<void>((resolve) => {
+      httpServer.close(() => resolve());
+    });
     await prisma.$disconnect();
-    process.exit(0);
   };
+  let shutdownRequested = false;
   process.on("SIGTERM", shutdown);
   process.on("SIGINT", shutdown);
 }

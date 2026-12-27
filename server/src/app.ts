@@ -9,7 +9,7 @@ import cors from "cors";
 import helmet from "helmet";
 import { z } from "zod";
 import { Prisma, type PrismaClient } from "@prisma/client";
-import { env } from "./config/env.js";
+import { frontendOrigin } from "./config/env.js";
 import { prisma } from "./lib/prisma.js";
 import { AppError, errorResponse } from "./lib/errors.js";
 import {
@@ -109,7 +109,7 @@ export function createApp(client: PrismaClient = prisma): Express {
     cors({
       origin(origin, callback) {
         const allowed = new Set([
-          env.CLIENT_ORIGIN,
+          frontendOrigin(),
           "http://localhost:5173",
           "http://127.0.0.1:5173",
         ]);

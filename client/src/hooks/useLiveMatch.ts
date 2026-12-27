@@ -20,6 +20,11 @@ export function useLiveMatch(token: string) {
   const [leaderboardVersion, setLeaderboardVersion] = useState(0);
   const lastSequenceRef = useRef(0);
 
+  const socketUrl =
+    import.meta.env.VITE_SOCKET_URL ??
+    import.meta.env.VITE_WS_URL ??
+    (import.meta.env.DEV ? "http://localhost:4000" : undefined);
+
   useEffect(() => {
     let active = true;
     let socket: Socket | null = null;
@@ -38,7 +43,11 @@ export function useLiveMatch(token: string) {
         lastSequenceRef.current = initialBalls.at(-1)?.seq ?? 0;
         setLoading(false);
 
-        socket = io(import.meta.env.VITE_WS_URL ?? "http://localhost:4000", {
+        if (!socketUrl) throw new Error("VITE_SOCKET_URL is required");
+        const normalizedSocketUrl = /^https?:\/\//i.test(socketUrl)
+          ? socketUrl.replace(/\/$/, "")
+          : `https://${socketUrl.replace(/\/$/, "")}`;
+        socket = io(normalizedSocketUrl, {
           path: "/ws",
           transports: ["websocket"],
           auth: { token },
@@ -111,7 +120,7 @@ export function useLiveMatch(token: string) {
       active = false;
       socket?.disconnect();
     };
-  }, [token]);
+  }, [token, socketUrl]);
 
   const currentBalls = useMemo(() => {
     if (!match) return [];

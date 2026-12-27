@@ -3,6 +3,7 @@ import { Server as SocketServer, type Socket } from "socket.io";
 import type { Ball } from "@prisma/client";
 import { prisma } from "./lib/prisma.js";
 import { verifyToken } from "./lib/auth.js";
+import { frontendOrigin } from "./config/env.js";
 
 type ReplayState = {
   active: boolean;
@@ -25,7 +26,21 @@ export function mergeBallSequence(existing: readonly Ball[], incoming: readonly 
 export function createSocketServer(httpServer: HttpServer): SocketServer {
   io = new SocketServer(httpServer, {
     path: "/ws",
-    cors: { origin: true, credentials: true },
+    cors: {
+      origin(origin, callback) {
+        const allowed = new Set([
+          frontendOrigin(),
+          "http://localhost:5173",
+          "http://127.0.0.1:5173",
+        ]);
+        if (!origin || allowed.has(origin)) {
+          callback(null, true);
+          return;
+        }
+        callback(new Error("Origin not allowed"));
+      },
+      credentials: true,
+    },
   });
 
   io.on("connection", (socket) => {

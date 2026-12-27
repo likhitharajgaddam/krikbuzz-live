@@ -260,6 +260,19 @@ This builds both server and client.
 
 ## Deployment
 
+The repository includes `render.yaml` for a Render Blueprint deployment:
+
+1. Push the repository to GitHub.
+2. In Render, choose **Blueprint** and select the repository.
+3. Render creates `krikbuzz-db`, `krikbuzz-backend`, and `krikbuzz-frontend`.
+4. Set `GEMINI_API_KEY` in the backend service when Gemini is desired.
+5. Deploy the Blueprint and wait for the database migration and backend health check.
+6. Open the generated frontend URL.
+
+The backend build command generates Prisma Client, builds TypeScript, and runs
+`prisma migrate deploy`. The frontend build receives the backend hostname from
+the Blueprint and normalizes it to HTTPS.
+
 1. Provision PostgreSQL and set `DATABASE_URL`.
 2. Set `JWT_SECRET`, `CLIENT_ORIGIN`, and optional Gemini variables.
 3. Run `npm install`, `npm run db:generate`, and `npm run db:deploy`.
